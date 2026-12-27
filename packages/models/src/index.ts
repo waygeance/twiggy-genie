@@ -77,7 +77,7 @@ const dishSchema = new Schema(
     name: { type: String, required: true },
     vegType: { type: String, enum: VEG_TYPES, required: true },
     jainFriendly: { type: Boolean, default: false },
-    spiceLevel: { type: Number, min: 1, max: 5, default: 1 },
+    spiceLevel: { type: Number, min: 0, max: 5, default: 1 },
     allergens: { type: [String], default: [] },
     price: { type: Number, required: true },
     prepMinutes: { type: Number, default: 15 },
