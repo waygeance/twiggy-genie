@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import OpenAI from 'openai';
+import { llmClient, llmModel } from '../services/llm.js';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { StopResponse, voice, type llm } from '@livekit/agents';
 import { openAiTools, runGenieTool } from '../services/genie/tools.js';
@@ -7,11 +7,7 @@ import { voiceEnv, voiceSettings } from './config.js';
 import { ConfirmGate } from './confirm.js';
 import { speak } from './speak.js';
 
-// Cloudflare Workers AI through its OpenAI-compatible endpoint, the same model as the web Genie.
-const client = new OpenAI({
-  apiKey: voiceEnv.CLOUDFLARE_API_TOKEN,
-  baseURL: `https://api.cloudflare.com/client/v4/accounts/${voiceEnv.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
-});
+const client = llmClient;
 
 type GenieUser = Parameters<typeof runGenieTool>[0];
 
@@ -56,7 +52,7 @@ export class GenieVoiceAgent extends voice.Agent {
     const conversation: ChatCompletionMessageParam[] = [{ role: 'system', content: this.systemPrompt }, ...this.history];
     for (let round = 0; round < voiceSettings.maxToolRounds; round++) {
       const completion = await client.chat.completions.create({
-        model: voiceEnv.CLOUDFLARE_AI_MODEL,
+        model: llmModel,
         messages: conversation,
         tools: openAiTools(),
         max_completion_tokens: 600,
@@ -74,7 +70,7 @@ export class GenieVoiceAgent extends voice.Agent {
       }
     }
     conversation.push({ role: 'system', content: 'Tools are finished. Reply to the user now in 1-3 short spoken sentences.' });
-    const final = await client.chat.completions.create({ model: voiceEnv.CLOUDFLARE_AI_MODEL, messages: conversation, max_completion_tokens: 300 });
+    const final = await client.chat.completions.create({ model: llmModel, messages: conversation, max_completion_tokens: 300 });
     return cleanForSpeech(final.choices[0]?.message?.content ?? '') || 'Ji, bataiye.';
   }
 

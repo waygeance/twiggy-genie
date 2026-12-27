@@ -1,14 +1,11 @@
-import OpenAI from 'openai';
+import { llmClient, llmModel } from '../llm.js';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { pastOrderFavourites } from '@twiggy/lib';
 import { env } from '../../env.js';
 import { buildGeniePrompt } from '../../prompts/genie.prompt.js';
 import { genieTools, openAiTools, runGenieTool, type GenieUser, type ToolOutcome } from './tools.js';
 
-const client = new OpenAI({
-  apiKey: env.CLOUDFLARE_API_TOKEN,
-  baseURL: `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
-});
+const client = llmClient;
 
 const MAX_TOOL_ROUNDS = 8;
 const MAX_OUTPUT_TOKENS = 2048;
@@ -155,7 +152,7 @@ export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], u
     const lastRound = round === MAX_TOOL_ROUNDS;
     if (lastRound) conversation.push({ role: 'system', content: 'Stop calling tools. Write your reply to the user now.' });
     const completion = await client.chat.completions.create({
-      model: env.CLOUDFLARE_AI_MODEL,
+      model: llmModel,
       messages: conversation,
       ...(lastRound ? {} : { tools }),
       max_completion_tokens: MAX_OUTPUT_TOKENS,
