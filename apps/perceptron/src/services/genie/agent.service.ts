@@ -89,6 +89,39 @@ function historyToMessages(history: StoredMessage[]): ChatCompletionMessageParam
   return out;
 }
 
+// Workers AI models often send every argument as a string and fill unused filters with "" or 0; normalise before validation.
+function normaliseArgs(args: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args ?? {})) {
+    let v: unknown = value;
+    if (typeof v === 'string') {
+      const t = v.trim();
+      if (t === '' || t === 'null' || t === 'undefined') continue;
+      if (t === 'true' || t === 'false') v = t === 'true';
+      else if (/^-?\d+(\.\d+)?$/.test(t) && !/id$/i.test(key)) v = Number(t);
+      else v = t;
+    }
+    if (v === null || (v === 0 && key !== 'quantity')) continue;
+    // A search for "spicy" should not be narrowed to spice level 1 and a "limit" of 1-2 hides options.
+    if (key === 'spicyMin' && v === 1) continue;
+    out[key] = v;
+  }
+  return out;
+}
+
+// The tightest rupee limit the user stated in words ("under 300", "₹500 tak", "budget 400"), if any.
+function budgetFromText(texts: string[]) {
+  let cap: number | undefined;
+  const re = /(?:under|below|within|less than|max(?:imum)?|budget(?: of| is)?|upto|up to)\s*(?:rs\.?|₹|inr)?\s*(\d{2,5})|(?:rs\.?|₹)?\s*(\d{2,5})\s*(?:se kam|tak|ke andar|ke under)/gi;
+  for (const text of texts) {
+    for (const match of text.matchAll(re)) {
+      const value = Number(match[1] ?? match[2]);
+      if (value >= 50) cap = cap ? Math.min(cap, value) : value;
+    }
+  }
+  return cap;
+}
+
 // One Genie turn: the LLM calls tools (same lib functions as MCP) until it writes a reply; events stream out as they happen.
 export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], userText: string): AsyncGenerator<GenieEvent, StoredMessage> {
   const u = user as any;
@@ -111,6 +144,7 @@ export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], u
     for (const c of m.toolCalls ?? []) transcript.push({ kind: 'tool', name: c.name, result: c.result, ok: c.ok });
   }
   transcript.push({ kind: 'user', text: userText });
+  const statedBudget = budgetFromText([...history.filter((m) => m.role === 'user').map((m) => m.content), userText]);
 
   const usage: Usage = { promptTokens: 0, completionTokens: 0, costUsd: 0 };
   const toolCalls: StoredToolCall[] = [];
@@ -140,7 +174,7 @@ export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], u
     for (const call of calls) {
       let args: any = {};
       try {
-        args = JSON.parse(call.function.arguments || '{}');
+        args = normaliseArgs(JSON.parse(call.function.arguments || '{}'));
       } catch {
         args = {};
       }
@@ -154,6 +188,8 @@ export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], u
           outcome = { ok: false, error: { code: 'PREVIEW_REQUIRED', message: 'Call preview_order, show it to the user and wait for their yes first.' } };
         } else if (yes < 1) {
           outcome = { ok: false, error: { code: 'USER_CONFIRMATION_REQUIRED', message: 'Show the preview and wait for the user to say yes in a new message.' } };
+        } else if (statedBudget && preview.total > statedBudget) {
+          outcome = { ok: false, error: { code: 'OVER_STATED_BUDGET', message: `Total ₹${preview.total} is above the user's stated budget of ₹${statedBudget}. Change the cart and preview again.` } };
         } else if (preview.requiresHighValueConfirmation && yes < 2) {
           outcome = { ok: false, error: { code: 'HIGH_VALUE_NOT_ACKNOWLEDGED', message: `Total ₹${preview.total} is above ₹2000. Ask the user to confirm this amount once more.` } };
         } else {
@@ -167,6 +203,12 @@ export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], u
         outcome = await runGenieTool(user, name, args);
       }
 
+      if (name === 'preview_order' && outcome.ok && statedBudget && Number(outcome.result.total) > statedBudget) {
+        outcome.result.overStatedBudget = {
+          budget: statedBudget,
+          note: `Total including delivery fee is above the user's ₹${statedBudget} limit. Swap to a cheaper dish or reduce quantity, then preview again before asking yes.`,
+        };
+      }
       const stored: StoredToolCall = outcome.ok
         ? { name, args, ok: true, result: outcome.result }
         : { name, args, ok: false, error: outcome.error };
