@@ -6,4 +6,3 @@ node_modules
 .turbo
 worktrees
 .pane
-apps/genie-ui
