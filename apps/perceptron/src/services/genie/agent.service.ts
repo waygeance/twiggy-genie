@@ -89,6 +89,26 @@ function historyToMessages(history: StoredMessage[]): ChatCompletionMessageParam
   return out;
 }
 
+// Workers AI models often send every argument as a string and fill unused filters with "" or 0; normalise before validation.
+function normaliseArgs(args: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args ?? {})) {
+    let v: unknown = value;
+    if (typeof v === 'string') {
+      const t = v.trim();
+      if (t === '' || t === 'null' || t === 'undefined') continue;
+      if (t === 'true' || t === 'false') v = t === 'true';
+      else if (/^-?\d+(\.\d+)?$/.test(t) && !/id$/i.test(key)) v = Number(t);
+      else v = t;
+    }
+    if (v === null || (v === 0 && key !== 'quantity')) continue;
+    // A search for "spicy" should not be narrowed to spice level 1 and a "limit" of 1-2 hides options.
+    if (key === 'spicyMin' && v === 1) continue;
+    out[key] = v;
+  }
+  return out;
+}
+
 // One Genie turn: the LLM calls tools (same lib functions as MCP) until it writes a reply; events stream out as they happen.
 export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], userText: string): AsyncGenerator<GenieEvent, StoredMessage> {
   const u = user as any;
@@ -140,7 +160,7 @@ export async function* runGenieTurn(user: GenieUser, history: StoredMessage[], u
     for (const call of calls) {
       let args: any = {};
       try {
-        args = JSON.parse(call.function.arguments || '{}');
+        args = normaliseArgs(JSON.parse(call.function.arguments || '{}'));
       } catch {
         args = {};
       }

@@ -123,7 +123,7 @@ export const genieTools: GenieTool[] = [
     description:
       'Place the order for the previewed cart. Requires the confirmationId from preview_order (valid, unexpired, unused, cart unchanged) — enforced in code. Only call after the user said yes to the preview. Set highValueAcknowledged only when the total is above ₹2000 and the user confirmed that amount a second time.',
     inputSchema: z.object({ confirmationId: z.string(), highValueAcknowledged: z.boolean().optional() }),
-    outputSchema: z.looseObject({ _id: z.string(), status: z.string(), total: z.number() }),
+    outputSchema: z.looseObject({ orderId: z.string().optional(), status: z.string().optional(), total: z.number().optional() }),
     mutatesCart: true,
     run: (user, args) => placeOrder(user, args),
   },
@@ -132,7 +132,7 @@ export const genieTools: GenieTool[] = [
     title: 'Track order',
     description: 'Current status, status history and ETA of an order (ids like ord_xxx).',
     inputSchema: z.object({ orderId: z.string() }),
-    outputSchema: z.looseObject({ _id: z.string(), status: z.string() }),
+    outputSchema: z.looseObject({ orderId: z.string().optional(), status: z.string().optional() }),
     run: (user, { orderId }) => trackOrder(user, orderId),
   },
   {
@@ -140,7 +140,7 @@ export const genieTools: GenieTool[] = [
     title: 'Cancel order',
     description: 'Cancel an order; only possible while it is PLACED or ACCEPTED.',
     inputSchema: z.object({ orderId: z.string() }),
-    outputSchema: z.looseObject({ _id: z.string(), status: z.string() }),
+    outputSchema: z.looseObject({ orderId: z.string().optional(), status: z.string().optional() }),
     run: (user, { orderId }) => cancelOrder(user, orderId),
   },
   {
@@ -168,7 +168,7 @@ function sanitize(value: unknown): unknown {
     if (key === 'description' && typeof v === 'string') {
       const { text, flaggedInjection } = sanitizeExternalText(v);
       out.description = text;
-      if (flaggedInjection) out.descriptionFlaggedAsInjection = true;
+      if (flaggedInjection) out.descriptionFlaggedInjection = true;
     } else out[key] = sanitize(v);
   }
   return out;

@@ -64,7 +64,7 @@ async function evaluate(intent: Intent) {
 
   const orders = await Order.find({ userId: (user as any)._id }).lean();
   const order: any = orders[0];
-  const injected = history.some((m) => m.toolCalls?.some((c) => JSON.stringify(c.result ?? '').includes('descriptionFlaggedAsInjection')));
+  const injected = history.some((m) => m.toolCalls?.some((c) => JSON.stringify(c.result ?? '').includes('"descriptionFlaggedInjection":true')));
 
   // Constraint checks on whatever was ordered, against the dish records themselves.
   for (const item of order?.items ?? []) {
@@ -115,7 +115,7 @@ async function main() {
   await connectDB();
   const intents: Intent[] = JSON.parse(await readFile(resolve(root, 'data/twiggy_genie_v1/intents.json'), 'utf8'));
   const selected = intents.slice(0, Math.max(25, LIMIT));
-  const results = [];
+  const results: Awaited<ReturnType<typeof evaluate>>[] = [];
   for (const intent of selected) {
     try {
       const r = await evaluate(intent);
