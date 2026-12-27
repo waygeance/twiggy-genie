@@ -7,7 +7,7 @@ RUN corepack enable && apt-get update && apt-get install -y --no-install-recomme
 WORKDIR /app
 COPY . .
 # genie-ui is deployed as a static site; skip it here to keep the image small.
-RUN pnpm install --filter '!genie-ui' \
+RUN pnpm install --no-frozen-lockfile --filter '!genie-ui' \
   && pnpm exec turbo run build --filter='!genie-ui'
 ENV NODE_ENV=production SERVICE=all PORT=10000 NODE_OPTIONS=--max-old-space-size=384
 EXPOSE 10000

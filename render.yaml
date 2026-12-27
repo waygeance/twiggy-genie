@@ -50,7 +50,7 @@ services:
   - type: web
     name: twiggy-genie-ui
     runtime: static
-    buildCommand: corepack enable && pnpm install --filter genie-ui... && pnpm --filter genie-ui build
+    buildCommand: corepack enable && pnpm install --no-frozen-lockfile --filter genie-ui... && pnpm --filter genie-ui build
     staticPublishPath: apps/genie-ui/dist
     routes:
       - type: rewrite
