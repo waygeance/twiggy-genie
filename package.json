@@ -1,0 +1,15 @@
+{
+  "name": "twiggy",
+  "private": true,
+  "packageManager": "pnpm@11.7.0",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "workers": "turbo run workers",
+    "seed": "pnpm --filter @twiggy/lib seed",
+    "evals": "pnpm --filter perceptron evals",
+    "start": "sh scripts/start.sh"
+  },
+  "devDependencies": { "turbo": "^2.5.6" }
+}

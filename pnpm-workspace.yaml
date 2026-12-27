@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  '@livekit/blingfire': false
+  '@livekit/local-inference': false
+  bcrypt: true
+  esbuild: true
+  onnxruntime-node: false
