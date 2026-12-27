@@ -165,3 +165,7 @@ packages/
 data/twiggy_genie_v1/   dataset
 scripts/         start.sh, docker-entrypoint.sh, get-token.sh, smoke.sh
 ```
+
+## Test login
+
+Demo account (vegetarian, peanut allergy, Bengaluru, ₹500 budget): `demo@twiggy.app` / `Twiggy@2026`. Or sign up with any email. For MCP, get a fresh token from `POST /api/eval/token` (see above).
