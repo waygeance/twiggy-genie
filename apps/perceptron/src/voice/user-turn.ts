@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { StopResponse, voice, type llm } from '@livekit/agents';
-import { genieTools, runGenieTool } from '../services/genie/tools.js';
+import { openAiTools, runGenieTool } from '../services/genie/tools.js';
 import { voiceEnv, voiceSettings } from './config.js';
 import { ConfirmGate } from './confirm.js';
 import { speak } from './speak.js';
@@ -58,7 +58,7 @@ export class GenieVoiceAgent extends voice.Agent {
       const completion = await client.chat.completions.create({
         model: voiceEnv.CLOUDFLARE_AI_MODEL,
         messages: conversation,
-        tools: genieTools,
+        tools: openAiTools(),
         max_completion_tokens: 600,
       });
       const msg = completion.choices[0]?.message;
