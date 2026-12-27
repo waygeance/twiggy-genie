@@ -1,0 +1,91 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo. Secrets marked `sync: false` are
+# prompted for on first apply. If the default *.onrender.com names are taken, rename the services and
+# update VITE_API_URL / VITE_COMMERCE_URL / GENIE_UI_URL to match.
+envVarGroups:
+  - name: twiggy-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_URL
+        sync: false
+      - key: DB_NAME
+        value: twiggy
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: BCRYPT_SALT
+        value: "10"
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "300"
+      - key: ORDER_SIM_STEP_SECONDS
+        value: "20"
+      - key: GENIE_UI_URL
+        value: https://twiggy-genie-ui.onrender.com
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_AI_MODEL
+        value: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+
+services:
+  - type: web
+    name: twiggy-commerce
+    runtime: node
+    plan: starter
+    buildCommand: corepack enable && pnpm install && pnpm exec turbo run build --filter=commerce... && pnpm seed
+    startCommand: node apps/commerce/dist/index.js
+    healthCheckPath: /
+    envVars:
+      - fromGroup: twiggy-shared
+      - key: COMMERCE_PORT
+        value: "10000"
+      - key: PORT
+        value: "10000"
+
+  - type: web
+    name: twiggy-perceptron
+    runtime: node
+    plan: starter
+    buildCommand: corepack enable && pnpm install && pnpm exec turbo run build --filter=perceptron...
+    startCommand: node apps/perceptron/dist/index.js
+    healthCheckPath: /
+    envVars:
+      - fromGroup: twiggy-shared
+      - key: PERCEPTRON_PORT
+        value: "10000"
+      - key: PORT
+        value: "10000"
+
+  - type: worker
+    name: twiggy-voice-worker
+    runtime: node
+    plan: starter
+    buildCommand: corepack enable && pnpm install && pnpm exec turbo run build --filter=perceptron...
+    startCommand: cd apps/perceptron && ./node_modules/.bin/tsx src/voice/agent.ts start
+    envVars:
+      - fromGroup: twiggy-shared
+
+  - type: web
+    name: twiggy-genie-ui
+    runtime: static
+    buildCommand: corepack enable && pnpm install && pnpm --filter genie-ui build
+    staticPublishPath: apps/genie-ui/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://twiggy-perceptron.onrender.com
+      - key: VITE_COMMERCE_URL
+        value: https://twiggy-commerce.onrender.com
