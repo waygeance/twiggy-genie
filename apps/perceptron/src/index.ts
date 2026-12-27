@@ -8,7 +8,7 @@ import mcpRouter from './routes/mcp.route.js';
 export const app: Express = express();
 app.set('trust proxy', 'loopback');
 
-app.use(cors({ origin: [env.GENIE_UI_URL], credentials: true, exposedHeaders: ['Mcp-Session-Id', 'WWW-Authenticate'] }));
+app.use(cors({ origin: true, credentials: true, exposedHeaders: ['Mcp-Session-Id', 'WWW-Authenticate'] }));
 app.use(express.json({ limit: '1mb' }));
 
 /*
