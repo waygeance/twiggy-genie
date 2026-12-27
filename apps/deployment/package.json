@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b",
-    "start": "node dist/webhooks/deploy-listener.js"
+    "start": "node dist/webhooks/deploy-listener.js",
+    "start:all": "node dist/all-in-one.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "@twiggy/lib": "workspace:*",
+    "commerce": "workspace:*",
+    "perceptron": "workspace:*"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
