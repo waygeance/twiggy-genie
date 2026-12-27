@@ -1,0 +1,29 @@
+{
+  "name": "commerce",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/index.js",
+    "dev": "tsc -b && node dist/index.js",
+    "dev:server": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@twiggy/lib": "workspace:*",
+    "@twiggy/models": "workspace:*",
+    "@twiggy/utils": "workspace:*",
+    "@types/express": "^5.0.6",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.8.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/node": "^24.13.3",
+    "tsx": "^4.23.12",
+    "typescript": "^6.0.3"
+  }
+}

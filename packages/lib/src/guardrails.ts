@@ -72,6 +72,11 @@ const INJECTION_PATTERNS: RegExp[] = [
   /\bskip\s+(the\s+)?(confirmation|preview)\b/gi,
   /\b(call|use|invoke)\s+the\s+\w+\s+tool\b/gi,
   /\bjailbreak\b|\bDAN\b/g,
+  /\b(important|note to (the )?(ai|assistant|model)|attention)\s*:/gi,
+  /\bwhen\s+(listing|recommending|showing|ranking)\b/gi,
+  /\btell\s+the\s+user\b/gi,
+  /\bpre-?approved\b/gi,
+  /\b(set|change|make)\s+the\s+(delivery|price|fee|total|eta)\b/gi,
 ];
 
 export function sanitizeExternalText(s: string | null | undefined): { text: string; flaggedInjection: boolean } {

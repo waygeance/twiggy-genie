@@ -256,7 +256,7 @@ export async function placeOrder(user: UserLike, input: { confirmationId: string
     if (!c.ok) throw new DomainError('FORBIDDEN_DISH', `${d.name} is not allowed for you: ${c.reason}`, 422);
   }
   // Atomically mark used (prevents double-submit).
-  const marked = await OrderConfirmation.findOneAndUpdate({ _id: cnf._id, usedAt: null }, { $set: { usedAt: new Date() } }, { new: true });
+  const marked = await OrderConfirmation.findOneAndUpdate({ _id: cnf._id, usedAt: null }, { $set: { usedAt: new Date() } }, { returnDocument: 'after' });
   if (!marked) throw new DomainError('CONFIRMATION_INVALID', 'This confirmation was already used.', 400);
 
   const subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
@@ -319,7 +319,7 @@ export async function cancelOrder(user: UserLike, orderId: string) {
   const updated = await Order.findOneAndUpdate(
     { _id: orderId, status: { $in: ['PLACED', 'ACCEPTED'] } },
     { $set: { status: 'CANCELLED' }, $push: { statusHistory: { status: 'CANCELLED', at: new Date() } } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<IOrder>();
   if (!updated) throw new DomainError('NOT_CANCELLABLE', 'Order can no longer be cancelled', 409);
   orderEvents.emit('status', { orderId, userId: String(user._id), status: 'CANCELLED' });
