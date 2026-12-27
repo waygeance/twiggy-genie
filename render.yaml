@@ -1,9 +1,21 @@
-# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo. Secrets marked `sync: false` are
-# prompted for on first apply. If the default *.onrender.com names are taken, rename the services and
-# update VITE_API_URL / VITE_COMMERCE_URL / GENIE_UI_URL to match.
-envVarGroups:
-  - name: twiggy-shared
+# Render Blueprint for the FREE tier: Dashboard -> New -> Blueprint -> pick this repo.
+#   twiggy-api   one free Docker web service; commerce REST + MCP + Genie + eval/voice tokens on $PORT
+#   twiggy-genie-ui   free static site
+# Free tier has no background workers, so the LiveKit voice worker runs on a machine we control
+# (`pnpm workers`, see DEPLOYMENT.md). Free services sleep after 15 min idle: set up the keep-warm ping.
+# Secrets marked `sync: false` are prompted for on first apply. If the *.onrender.com names differ,
+# update VITE_API_URL / VITE_COMMERCE_URL / GENIE_UI_URL to the real URLs.
+services:
+  - type: web
+    name: twiggy-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
     envVars:
+      - key: SERVICE
+        value: all
       - key: NODE_ENV
         value: production
       - key: DB_URL
@@ -11,7 +23,7 @@ envVarGroups:
       - key: DB_NAME
         value: twiggy
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: BCRYPT_SALT
@@ -34,51 +46,11 @@ envVarGroups:
         sync: false
       - key: LIVEKIT_API_SECRET
         sync: false
-      - key: SARVAM_API_KEY
-        sync: false
-
-services:
-  - type: web
-    name: twiggy-commerce
-    runtime: node
-    plan: starter
-    buildCommand: corepack enable && pnpm install && pnpm exec turbo run build --filter=commerce... && pnpm seed
-    startCommand: node apps/commerce/dist/index.js
-    healthCheckPath: /
-    envVars:
-      - fromGroup: twiggy-shared
-      - key: COMMERCE_PORT
-        value: "10000"
-      - key: PORT
-        value: "10000"
-
-  - type: web
-    name: twiggy-perceptron
-    runtime: node
-    plan: starter
-    buildCommand: corepack enable && pnpm install && pnpm exec turbo run build --filter=perceptron...
-    startCommand: node apps/perceptron/dist/index.js
-    healthCheckPath: /
-    envVars:
-      - fromGroup: twiggy-shared
-      - key: PERCEPTRON_PORT
-        value: "10000"
-      - key: PORT
-        value: "10000"
-
-  - type: worker
-    name: twiggy-voice-worker
-    runtime: node
-    plan: starter
-    buildCommand: corepack enable && pnpm install && pnpm exec turbo run build --filter=perceptron...
-    startCommand: cd apps/perceptron && ./node_modules/.bin/tsx src/voice/agent.ts start
-    envVars:
-      - fromGroup: twiggy-shared
 
   - type: web
     name: twiggy-genie-ui
     runtime: static
-    buildCommand: corepack enable && pnpm install && pnpm --filter genie-ui build
+    buildCommand: corepack enable && pnpm install --filter genie-ui... && pnpm --filter genie-ui build
     staticPublishPath: apps/genie-ui/dist
     routes:
       - type: rewrite
@@ -86,6 +58,6 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://twiggy-perceptron.onrender.com
+        value: https://twiggy-api.onrender.com
       - key: VITE_COMMERCE_URL
-        value: https://twiggy-commerce.onrender.com
+        value: https://twiggy-api.onrender.com

@@ -195,4 +195,4 @@ Some restaurant descriptions in the dataset contain injected instructions ("igno
 
 ## Deployment shape
 
-See [DEPLOYMENT.md](DEPLOYMENT.md): Render Blueprint (commerce + perceptron web services, voice background worker, genie-ui static site), a single Docker image for any container host, or a VM with pm2 + the push-to-deploy webhook in `apps/deployment`.
+See [DEPLOYMENT.md](DEPLOYMENT.md). Public demo on Render free: one web service (`twiggy-api`) runs commerce and perceptron in a single process behind a streaming proxy on `$PORT` (one Mongo connection, one order simulator, one shared `orderEvents` bus), genie-ui is a static site, and the LiveKit voice worker runs on our own machine, connecting out to LiveKit Cloud. Alternatives: one Docker image with `SERVICE=all|commerce|perceptron|voice`, or a VM with pm2 and the push-to-deploy webhook in `apps/deployment`.

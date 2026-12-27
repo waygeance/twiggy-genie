@@ -28,6 +28,16 @@ pnpm workers                # optional: LiveKit voice worker
 - Commerce API: `http://localhost:$COMMERCE_PORT`
 - Perceptron (MCP + Genie): `http://localhost:$PERCEPTRON_PORT` — MCP at `/mcp`
 - Genie UI: `http://localhost:5173`
+- Everything on one port (what the public deploy runs): `PORT=10000 pnpm --filter deployment start:all`
+
+### Public deploy (Render free tier)
+
+- **`twiggy-api`** — one free Docker web service serving commerce REST, `/mcp`, `/api/eval/token`, `/api/genie/*`, `/api/voice/token` and `GET /health` on a single port (`apps/deployment/src/all-in-one.ts`: both apps in one process behind a streaming proxy, one order simulator). Use it as `<host>` below.
+- **`twiggy-genie-ui`** — free static site pointed at `twiggy-api`.
+- **Voice worker** — Render free has no background workers, so the LiveKit voice worker runs on a machine we control (`pnpm workers`). It connects *out* to LiveKit Cloud and needs no public URL; **voice in the public demo works while that worker is running**. Chat and MCP don't depend on it.
+- **Keep-warm** — free services sleep after 15 min idle (~50 s cold start). A [cron-job.org](https://cron-job.org) job hits `https://twiggy-api.onrender.com/health` every 10 minutes so MCP clients never wait on a cold start.
+
+Details: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Environment (single root `.env`, never committed)
 
@@ -37,7 +47,8 @@ pnpm workers                # optional: LiveKit voice worker
 | `DB_URL`, `DB_NAME` | lib | MongoDB connection string and database (`twiggy`) |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | lib | Bearer tokens for REST, MCP and Genie |
 | `BCRYPT_SALT` | lib | Password hashing rounds |
-| `COMMERCE_PORT`, `PERCEPTRON_PORT` | apps | HTTP ports |
+| `COMMERCE_PORT`, `PERCEPTRON_PORT` | apps | HTTP ports (separate processes) |
+| `PORT`, `SERVICE` | all-in-one / Docker | Single public port; `SERVICE=all\|commerce\|perceptron\|voice` |
 | `GENIE_UI_URL` | apps | CORS origin for the web app |
 | `CONFIRMATION_TTL_SECONDS` | lib | How long a `preview_order` confirmation id is valid |
 | `ORDER_SIM_STEP_SECONDS` | lib | Order-status simulator step |
@@ -58,7 +69,7 @@ curl -X POST <host>/api/eval/token \
 # -> {"token":"eyJ..."}
 ```
 
-`<host>` is the perceptron service (locally `http://localhost:$PERCEPTRON_PORT`). `diet` ∈ `veg | jain | eggetarian | nonveg`. The user's address is set to the city centre, so ETAs and delivery fees are real. Shortcut: `sh scripts/get-token.sh <host>`; full end-to-end check: `sh scripts/smoke.sh <host>`.
+`<host>` is the public `twiggy-api` service (e.g. `https://twiggy-api.onrender.com`), or locally the perceptron port `http://localhost:$PERCEPTRON_PORT`. `diet` ∈ `veg | jain | eggetarian | nonveg`. The user's address is set to the city centre, so ETAs and delivery fees are real. Shortcut: `sh scripts/get-token.sh <host>`; full end-to-end check: `sh scripts/smoke.sh <host>`.
 
 ## Connect an MCP client
 

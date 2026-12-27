@@ -1,14 +1,14 @@
-# One image for every Twiggy backend process. SERVICE=commerce|perceptron|voice|all picks what runs.
+# One image for every Twiggy backend process. SERVICE=all (default) | commerce | perceptron | voice.
+# SERVICE=all serves commerce REST + MCP + Genie on a single $PORT (see apps/deployment/src/all-in-one.ts).
 FROM node:22-bookworm-slim
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true NODE_ENV=production
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
 RUN corepack enable && apt-get update && apt-get install -y --no-install-recommends ca-certificates python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY . .
-# genie-ui is deployed as a static site separately; skip it here to keep the image small.
-RUN pnpm install --prod=false --filter '!genie-ui...' \
-  && npm i -g pm2@6 \
+# genie-ui is deployed as a static site; skip it here to keep the image small.
+RUN pnpm install --filter '!genie-ui' \
   && pnpm exec turbo run build --filter='!genie-ui'
-RUN chmod +x scripts/*.sh
-EXPOSE 4020 4030
+ENV NODE_ENV=production SERVICE=all PORT=10000 NODE_OPTIONS=--max-old-space-size=384
+EXPOSE 10000
 CMD ["sh", "scripts/docker-entrypoint.sh"]
